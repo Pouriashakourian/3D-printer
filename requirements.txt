@@ -1,0 +1,14 @@
+Django
+django-lifecycle
+requests
+octorest
+python-dotenv
+celery
+redis
+ruff
+pytest
+pytest-django
+pytest-cov
+factory_boy
+psycopg2-binary
+django-lifecycle>=1.2.4

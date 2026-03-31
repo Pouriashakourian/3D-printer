@@ -1,0 +1,31 @@
+line-length = 200
+
+[lint]
+select = ["E", "F", "W", "C90", "I"]
+ignore = ["W293"]
+exclude = [
+    ".bzr",
+    ".direnv",
+    ".eggs",
+    ".git",
+    ".hg",
+    ".mypy_cache",
+    ".nox",
+    ".pants.d",
+    ".ruff_cache",
+    ".svn",
+    ".tox",
+    ".venv",
+    "__pypackages__",
+    "_build",
+    "buck-out",
+    "build",
+    "dist",
+    "node_modules",
+    "venv",
+    "**/migrations/*",
+    "migrations", 
+    "*/migrations", 
+    "**/migrations",
+    "**/**/migrations",
+]

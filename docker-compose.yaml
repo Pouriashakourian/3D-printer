@@ -1,0 +1,119 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: mydatabase
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
+    volumes:
+      - postgres_data_Printai_2:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - digitech_network
+
+  slicer:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: SlicerAPI/Dockerfile
+    volumes:
+      - media_volume:/app/media
+    ports:
+      - "8080:80"
+    networks:
+      - digitech_network
+    environment:
+      - SLICER_INPUT_DIR=/app/media/3d_models
+      - SLICER_OUTPUT_DIR=/app/media/Gcode_File
+      - SLICER_CONFIG_DIR=/app/config
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:80/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  web:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - ./3D_Manager:/app/3D_Manager
+      - media_volume:/app/media
+    ports:
+      - "8001:8000"
+    depends_on:
+      - db
+      - slicer
+      - redis
+    env_file:
+      - .env
+    environment:
+      - DATABASE_NAME=mydatabase
+      - DATABASE_USER=myuser
+      - DATABASE_PASSWORD=mypassword
+      - DATABASE_HOST=db
+      - DATABASE_PORT=5432
+      - REDIS_HOST=redis
+      - SLICER_API_URL=http://slicer:80
+      - MEDIA_ROOT=/app/media
+    networks:
+      - digitech_network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+    networks:
+      - digitech_network
+
+  celery:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: celery -A Root_Project worker -l info
+    volumes:
+      - ./3D_Manager:/app/3D_Manager
+      - media_volume:/app/media
+    depends_on:
+      - db
+      - redis
+      - slicer
+    env_file:
+      - .env
+    environment:
+      - DATABASE_NAME=mydatabase
+      - DATABASE_USER=myuser
+      - DATABASE_PASSWORD=mypassword
+      - DATABASE_HOST=db
+      - DATABASE_PORT=5432
+      - REDIS_HOST=redis
+      - SLICER_API_URL=http://slicer:80
+      - MEDIA_ROOT=/app/media
+    networks:
+      - digitech_network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+  octoprint:
+    image: octoprint/octoprint
+    restart: unless-stopped
+    volumes:
+      - octoprint:/octoprint
+    ports:
+      - 8085:80
+    networks:
+      - digitech_network
+volumes:
+  postgres_data_Printai_2:
+  octoprint:
+  media_volume:
+
+
+networks:
+  digitech_network:
+    driver: bridge
